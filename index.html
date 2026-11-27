@@ -62,11 +62,14 @@ button, summary { font: inherit; color: var(--ink); cursor: pointer; }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 
 /* Personas */
-.ppl { display: grid; grid-template-columns: minmax(110px, 1.2fr) repeat(7, minmax(84px, 1fr)); gap: 0 18px; align-items: center; overflow-x: auto; }
+.ppl { display: grid; grid-template-columns: minmax(110px, 1.2fr) repeat(7, minmax(84px, 1fr)); gap: 0 18px; align-items: stretch; overflow-x: auto; }
 .ppl .th { font-size: 12px; color: var(--ink-2); padding-bottom: 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+.ppl .th { align-self: end; }
+.ppl .info { border: 0; background: none; padding: 0 2px; color: var(--ink-2); font-size: 13px; line-height: 1; border-radius: 4px; }
+.ppl .info:hover { color: var(--p0); }
 .ppl .td { padding: 12px 0; border-bottom: 1px solid var(--grid); min-width: 0; }
 .ppl .last { border-bottom: 0; }
-.ppl .who { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.ppl .who { min-height: 25px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
 .ppl .who i { width: 12px; height: 12px; border-radius: 50%; }
 .ppl .num { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ppl .sub { font-size: 12px; color: var(--ink-2); }
@@ -314,17 +317,18 @@ function peopleTable(f) {
     ["vivo", "Código vivo", "Líneas del código que existe hoy escritas por cada uno (git blame). No depende del periodo: es la foto de hoy."],
     ["repos", "Repos"]];
   const max = Object.fromEntries(cols.map(([k]) => [k, Math.max(1, ...ps.map(p => st[p][k]))]));
-  let html = `<div class="th">Persona</div>${cols.map(c => `<div class="th"${c[2] ? ` title="${c[2]}"` : ""}>${c[1]}${c[2] ? " ⓘ" : ""}</div>`).join("")}`;
+  let html = `<div class="th">Persona</div>${cols.map(c => `<div class="th">${c[1]}${c[2] ? ` <button class="info" data-tip="${attr(c[2])}" aria-label="Qué es ${c[1]}">ⓘ</button>` : ""}</div>`).join("")}`;
   ps.forEach((p, i) => {
     const last = i === ps.length - 1 ? " last" : "", s = st[p];
     html += `<div class="td${last}"><div class="who">${dot(p)}${P[p]}</div></div>`;
     cols.forEach(([k]) => {
       const extra = k === "repos" ? `<span class="sub"> · ${s.solo} solo</span>` : "";
-      const below = k === "avg" ? `<div class="sub">commit normal: ${fmt(s.tip)}</div>` : "";
-      html += `<div class="td${last}" data-k="${k}"><span class="num">${fmt(s[k])}</span>${extra}${below}<div class="meter"><span style="width:${s[k] / max[k] * 100}%;background:${col(p)}"></span></div></div>`;
+      const below = k === "avg" ? `<div class="sub" style="margin-top:6px">commit normal: ${fmt(s.tip)}</div>` : "";
+      html += `<div class="td${last}" data-k="${k}"><span class="num">${fmt(s[k])}</span>${extra}<div class="meter"><span style="width:${s[k] / max[k] * 100}%;background:${col(p)}"></span></div>${below}</div>`;
     });
   });
   const el = document.getElementById("ppl"); el.innerHTML = html; bindTips(el);
+  el.querySelectorAll(".info").forEach(b => b.onclick = () => openPanel({ type: "info" }, b));
 }
 
 /* Evolución */
