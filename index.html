@@ -310,7 +310,7 @@ function peopleTable(f) {
       vivo: [...S.repos].reduce((a, r) => a + (D.vivo[r]?.[p] || 0), 0) }];
   }));
   const cols = [["n", "Líneas nuevas"], ["m", "Líneas modificadas"], ["pr", "PRs"], ["c", "Commits"],
-    ["tip", "Commit típico", "Mediana de líneas tocadas (nuevas + modificadas) por commit. Un commit enorme no la mueve, a diferencia de la media."],
+    ["avg", "Líneas por commit", "Líneas nuevas + modificadas, divididas entre sus commits. Debajo, el commit normal: si ordenas sus commits de menor a mayor, el del medio. Unos pocos commits enormes no lo inflan."],
     ["vivo", "Código vivo", "Líneas del código que existe hoy escritas por cada uno (git blame). No depende del periodo: es la foto de hoy."],
     ["repos", "Repos"]];
   const max = Object.fromEntries(cols.map(([k]) => [k, Math.max(1, ...ps.map(p => st[p][k]))]));
@@ -319,9 +319,9 @@ function peopleTable(f) {
     const last = i === ps.length - 1 ? " last" : "", s = st[p];
     html += `<div class="td${last}"><div class="who">${dot(p)}${P[p]}</div></div>`;
     cols.forEach(([k]) => {
-      const extra = k === "repos" ? `<span class="sub"> · ${s.solo} solo</span>` : k === "tip" ? `<span class="sub"> líneas</span>` : "";
-      const t = k === "tip" && s.c ? ` data-tip="${attr(`Commit típico · <b>${fmt(s.tip)}</b> líneas<br><span class='t'>Media: ${fmt(s.avg)} líneas</span>`)}"` : "";
-      html += `<div class="td${last}"${t}><span class="num">${fmt(s[k])}</span>${extra}<div class="meter"><span style="width:${s[k] / max[k] * 100}%;background:${col(p)}"></span></div></div>`;
+      const extra = k === "repos" ? `<span class="sub"> · ${s.solo} solo</span>` : "";
+      const below = k === "avg" ? `<div class="sub">commit normal: ${fmt(s.tip)}</div>` : "";
+      html += `<div class="td${last}" data-k="${k}"><span class="num">${fmt(s[k])}</span>${extra}${below}<div class="meter"><span style="width:${s[k] / max[k] * 100}%;background:${col(p)}"></span></div></div>`;
     });
   });
   const el = document.getElementById("ppl"); el.innerHTML = html; bindTips(el);
@@ -481,7 +481,8 @@ const DOCS = () => `<div class="doc">
     <dt>Líneas nuevas · modificadas</dt><dd>Suma de sus commits, con las reglas de arriba.</dd>
     <dt>PRs</dt><dd>Pull requests que abrió en GitHub, en cualquier estado (fusionados, abiertos o cerrados).</dd>
     <dt>Commits</dt><dd>Commits en la rama principal.</dd>
-    <dt>Commit típico</dt><dd>Mediana de líneas tocadas (nuevas + modificadas) por commit. A diferencia de la media, un commit enorme no la mueve. Al pasar el ratón se ve la media.</dd>
+    <dt>Líneas por commit</dt><dd>Todas sus líneas nuevas + modificadas, divididas entre sus commits. Ej.: 490.006 líneas en 552 commits = 888 líneas por commit.</dd>
+    <dt>Commit normal</dt><dd>Si ordenas sus commits del más pequeño al más grande, es el que queda en el medio. Sirve para que unos pocos commits enormes no inflen el número: dice cómo es un commit de todos los días.</dd>
     <dt>Código vivo</dt><dd>Líneas del código que existe <b>hoy</b> escritas por cada uno (<code>git blame</code>). No depende del periodo. Lo igual al original de VTEX cuenta como <i>otros</i>.</dd>
     <dt>Repos · solo</dt><dd>En cuántos repos trabajó y en cuántos fue la única persona de las tres con actividad en el periodo.</dd>
     <dt>Commits por día</dt><dd>Un cuadro por día; el color indica cuántos commits: 1, 2–3, 4–6, 7 o más. Pulsa un día con actividad para ver sus commits.</dd>
