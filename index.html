@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contribuciones · eljuri</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink-2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10); --empty: #ededed; --hover: rgba(11,11,11,0.04);
+  --good: #006c10; --bad: #b42318;
+  --p0: #257de0; --p1: #f47230; --p2: #00b894;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10); --empty: #262626; --hover: rgba(255,255,255,0.05);
+    --good: #53c556; --bad: #eb6263;
+    --p0: #338ced; --p1: #e76624; --p2: #00a888;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+h1 { font-size: 20px; margin: 0; font-weight: 650; }
+h2 { font-size: 15px; margin: 0; font-weight: 600; }
+.muted { color: var(--ink-2); font-size: 12px; }
+button, summary { font: inherit; color: var(--ink); cursor: pointer; }
+
+/* Filtros */
+.filters { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+  justify-content: space-between; background: var(--page); padding: 10px 0 12px; border-bottom: 1px solid var(--grid); }
+.filters .side { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip, .seg button, .repo-pick summary { border: 1px solid var(--ring); background: var(--surface);
+  border-radius: 999px; padding: 5px 12px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
+.chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.chip[aria-pressed="false"] { opacity: .45; }
+.chip[aria-pressed="false"] .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+.seg { display: inline-flex; border: 1px solid var(--ring); border-radius: 999px; background: var(--surface); padding: 2px; }
+.seg button { border: 0; background: transparent; padding: 4px 11px; min-height: 26px; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.toggle input { accent-color: var(--p0); width: 16px; height: 16px; }
+.repo-pick { position: relative; }
+.repo-pick summary { list-style: none; }
+.repo-pick summary::-webkit-details-marker { display: none; }
+.repo-pick summary::after { content: "▾"; color: var(--ink-2); }
+.repo-list { position: absolute; top: 38px; right: 0; z-index: 10; background: var(--surface); border: 1px solid var(--ring);
+  border-radius: 10px; padding: 6px; width: 270px; max-height: 360px; overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.repo-list label { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+.repo-list label:hover { background: var(--hover); }
+.repo-list .actions { display: flex; gap: 6px; padding: 4px 4px 8px; border-bottom: 1px solid var(--grid); margin-bottom: 4px; }
+.repo-list .actions button { border: 0; background: none; color: var(--p0); font-size: 12px; padding: 2px 4px; }
+.link { border: 0; background: none; color: var(--p0); font-size: 13px; padding: 0; }
+
+/* Tarjetas */
+.card { min-width: 0; background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 16px 18px; margin-top: 12px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+
+/* Personas */
+.ppl { display: grid; grid-template-columns: minmax(110px, 1.2fr) repeat(7, minmax(84px, 1fr)); gap: 0 18px; align-items: center; overflow-x: auto; }
+.ppl .th { font-size: 12px; color: var(--ink-2); padding-bottom: 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+.ppl .td { padding: 12px 0; border-bottom: 1px solid var(--grid); min-width: 0; }
+.ppl .last { border-bottom: 0; }
+.ppl .who { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.ppl .who i { width: 12px; height: 12px; border-radius: 50%; }
+.ppl .num { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ppl .sub { font-size: 12px; color: var(--ink-2); }
+.ppl .meter { height: 4px; border-radius: 4px; margin-top: 6px; background: var(--empty); }
+.ppl .meter span { display: block; height: 100%; border-radius: 4px; }
+
+/* Heatmap */
+.heat { margin-bottom: 18px; }
+.heat:last-child { margin-bottom: 0; }
+.heat-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
+.heat-head > b { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.heat-head > b i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.heat-scroll { overflow-x: auto; padding-bottom: 2px; }
+.heat svg text { fill: var(--ink-2); font-size: 10px; }
+.heat rect.on { cursor: pointer; }
+.heat rect.on:hover, .heat rect.sel { stroke: var(--ink); stroke-width: 1.5; }
+.scale { display: flex; align-items: center; gap: 3px; justify-content: flex-end; font-size: 11px; color: var(--ink-2); margin-top: 8px; }
+.scale span { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+
+/* Repos */
+.repo-groups { display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media (min-width: 980px) { .repo-groups.two { grid-template-columns: 1fr 1fr; gap: 32px; } }
+.group-title { font-size: 12px; color: var(--ink-2); margin-bottom: 8px; font-weight: 500; }
+.bars { display: grid; grid-template-columns: minmax(110px, 180px) 1fr auto; gap: 2px 12px; align-items: center; }
+.bars .name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0;
+  text-align: left; padding: 4px 0; border-radius: 4px; }
+.bars .name:hover { color: var(--p0); }
+.bars .bar { display: flex; gap: 2px; height: 14px; cursor: pointer; }
+.bars .bar span { min-width: 2px; }
+.bars .bar span:last-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; }
+.bars .val { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+details.table { margin-top: 14px; }
+details.table summary { font-size: 12px; color: var(--ink-2); }
+table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--grid); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--ink-2); font-weight: 500; }
+
+/* Línea */
+.line svg text { fill: var(--ink-2); font-size: 11px; }
+.line svg .lbl { fill: var(--ink); font-size: 12px; font-weight: 600; }
+
+/* Panel lateral */
+#panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(460px, 100vw); z-index: 30; background: var(--surface);
+  border-left: 1px solid var(--ring); box-shadow: -12px 0 32px rgba(0,0,0,.12); transform: translateX(100%);
+  transition: transform .18s ease, visibility .18s; display: flex; flex-direction: column; visibility: hidden; }
+#panel.open { transform: none; visibility: visible; }
+#panel .p-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 12px; border-bottom: 1px solid var(--grid); }
+#panel .p-head h2 { font-size: 17px; outline: none; }
+#panel .close { border: 0; background: none; font-size: 22px; line-height: 1; color: var(--ink-2); padding: 2px 6px; border-radius: 6px; }
+#panel .close:hover { background: var(--hover); color: var(--ink); }
+#panel .p-body { overflow-y: auto; padding: 14px 20px 32px; }
+.p-sec { margin-top: 18px; }
+.p-sec:first-child { margin-top: 0; }
+.p-sec h3 { font-size: 12px; color: var(--ink-2); font-weight: 500; margin: 0 0 4px; display: flex; align-items: center; gap: 6px; }
+.p-sec i, .item i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.item { padding: 8px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+.item:last-child { border-bottom: 0; }
+.item .meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; color: var(--ink-2); font-size: 12px; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.add { color: var(--good); } .del { color: var(--bad); }
+.state { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border: 1px solid var(--ring); border-radius: 999px; padding: 0 6px; }
+.doc p, .doc li { font-size: 13px; line-height: 1.55; margin: 0 0 6px; }
+.doc ul { padding-left: 18px; margin: 0 0 6px; }
+.doc dt { font-weight: 600; font-size: 13px; margin-top: 8px; }
+.doc dd { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.doc code { font-size: 12px; background: var(--page); border-radius: 4px; padding: 0 4px; }
+.p-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.p-stat { background: var(--page); border-radius: 8px; padding: 8px 10px; }
+.p-stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+.p-stat span { font-size: 12px; color: var(--ink-2); }
+.more { font-size: 12px; color: var(--ink-2); padding-top: 8px; }
+
+.empty { color: var(--ink-2); padding: 24px 0; text-align: center; }
+#tip { position: fixed; pointer-events: none; z-index: 40; background: var(--ink); color: var(--surface);
+  border-radius: 8px; padding: 7px 10px; font-size: 12px; line-height: 1.5; opacity: 0; transition: opacity .08s;
+  font-variant-numeric: tabular-nums; max-width: 300px; }
+#tip .t { opacity: .7; }
+#tip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+#tip .add, #tip .del { color: inherit; }
+:focus-visible { outline: 2px solid var(--p0); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Contribuciones · eljuri</h1>
+    <span class="muted"><span id="updated"></span> · <button class="link" id="infoBtn">ⓘ Cómo se cuenta</button></span>
+  </header>
+
+  <div class="filters" role="toolbar" aria-label="Filtros">
+    <div class="side" id="people"></div>
+    <div class="side">
+      <div class="seg" id="range"></div>
+      <details class="repo-pick" id="repoPick">
+        <summary id="repoSummary"></summary>
+        <div class="repo-list" id="repoList"></div>
+      </details>
+      <button class="link" id="reset" hidden>Limpiar</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-head"><h2>Por persona</h2><span class="muted" id="rangeLabel"></span></div>
+    <div class="ppl" id="ppl"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Commits por día</h2><span class="muted">Pulsa un día para ver sus commits</span></div>
+    <div id="heats"></div>
+    <div class="scale">menos <span style="background:var(--empty)"></span><span id="s1"></span><span id="s2"></span><span id="s3"></span><span id="s4"></span> más</div>
+  </section>
+
+  <section class="card line">
+    <div class="card-head"><h2 id="lineTitle">Evolución</h2><div class="seg" id="metric"></div></div>
+    <div id="line"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2 id="barsTitle">Repositorios</h2><span class="muted">Pulsa un repo para ver el detalle</span></div>
+    <div id="bars"></div>
+    <details class="table"><summary>Ver tabla</summary><div id="table"></div></details>
+  </section>
+</main>
+
+<aside id="panel" role="dialog" aria-labelledby="pTitle" aria-hidden="true">
+  <div class="p-head">
+    <div><h2 id="pTitle" tabindex="-1"></h2><div class="muted" id="pSub"></div></div>
+    <button class="close" id="pClose" aria-label="Cerrar">×</button>
+  </div>
+  <div class="p-body" id="pBody"></div>
+</aside>
+<div id="tip" role="status"></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const D = window.DATA;
+const P = D.personas;
+const col = i => `var(--p${i})`;
+const MESES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const day = s => Date.UTC(+s.slice(0,4), +s.slice(5,7) - 1, +s.slice(8,10)) / 864e5;
+const toDate = n => new Date(n * 864e5);
+const fdate = n => { const d = toDate(n); return `${d.getUTCDate()} ${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const attr = s => s.replace(/"/g, "&quot;");
+const dot = p => `<i style="background:${col(p)}"></i>`;
+const lines = x => `<span class="add">+${fmt(x.n)}</span> <span>~${fmt(x.m)}</span> <span class="del">−${fmt(x.b)}</span>`;
+
+const commits = D.commits.map(([d, r, p, n, m, b, h, s]) => ({ d: day(d), r, p, n, m, b, h, s }));
+const prs = D.prs.map(([d, r, p, st, num, t]) => ({ d: day(d), r, p, st, num, t }));
+const END = day(D.generado);
+const MIN = Math.min(...commits.map(c => c.d), ...prs.map(c => c.d));
+const YEAR = toDate(END).getUTCFullYear();
+const RANGES = [
+  ["30d", "30 días", END - 29], ["90d", "90 días", END - 89], ["12m", "12 meses", END - 364],
+  ["anio", String(YEAR), day(`${YEAR}-01-01`)], ["todo", "Todo", MIN],
+];
+const METRICS = [["nuevas", "Líneas nuevas"], ["prs", "PRs"], ["commits", "Commits"]];
+const STATES = { merged: "fusionado", open: "abierto", closed: "cerrado" };
+const activeRepos = [...new Set([...commits, ...prs].map(c => c.r))].sort((a, b) => D.repos[a].localeCompare(D.repos[b]));
+const ALL_P = () => new Set(P.map((_, i) => i));
+
+const S = { people: ALL_P(), repos: new Set(activeRepos), range: "12m", metric: "nuevas", panel: null };
+const start = () => RANGES.find(r => r[0] === S.range)[2];
+
+function filtered() {
+  const s = start();
+  const ok = x => x.d >= s && x.d <= END && S.people.has(x.p) && S.repos.has(x.r);
+  return { c: commits.filter(ok), pr: prs.filter(ok) };
+}
+const rows = f => S.metric === "prs" ? f.pr.map(x => ({ ...x, v: 1 }))
+  : f.c.map(x => ({ ...x, v: S.metric === "nuevas" ? x.n : 1 }));
+const people = () => [...S.people].sort();
+const mlabel = () => METRICS.find(m => m[0] === S.metric)[1];
+
+/* Tooltip */
+const tip = document.getElementById("tip");
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + w > innerWidth - 8) x = e.clientX - w - 14;
+  if (y + h > innerHeight - 8) y = e.clientY - h - 14;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.opacity = 0;
+const tipRow = (p, v) => `<div>${dot(p)}${P[p]} · <b>${fmt(v)}</b></div>`;
+function bindTips(root) {
+  root.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("pointermove", e => showTip(e, el.dataset.tip));
+    el.addEventListener("pointerleave", hideTip);
+  });
+}
+
+/* Filtros */
+function seg(id, opts, cur, on) {
+  const el = document.getElementById(id);
+  el.innerHTML = opts.map(([k, l]) => `<button data-k="${k}" aria-pressed="${k === cur}">${l}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => on(b.dataset.k));
+}
+function controls() {
+  const ppl = document.getElementById("people");
+  ppl.innerHTML = P.map((n, i) => `<button class="chip" style="--c:${col(i)}" data-p="${i}" aria-pressed="${S.people.has(i)}" title="Clic: mostrar u ocultar · ⌥ clic: solo esta persona"><span class="dot"></span>${n}</button>`).join("");
+  ppl.querySelectorAll("button").forEach(b => b.onclick = e => {
+    const p = +b.dataset.p;
+    if (e.altKey || e.metaKey) S.people = new Set([p]);
+    else if (S.people.has(p)) { if (S.people.size > 1) S.people.delete(p); }
+    else S.people.add(p);
+    render();
+  });
+  seg("range", RANGES.map(r => [r[0], r[1]]), S.range, v => { S.range = v; render(); });
+  seg("metric", METRICS, S.metric, v => { S.metric = v; render(); });
+
+  const list = document.getElementById("repoList");
+  list.innerHTML = `<div class="actions"><button data-a="all">Todos</button><button data-a="none">Ninguno</button></div>` +
+    activeRepos.map(r => `<label><input type="checkbox" value="${r}" ${S.repos.has(r) ? "checked" : ""}>${esc(D.repos[r])}</label>`).join("");
+  list.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? S.repos.add(+i.value) : S.repos.delete(+i.value); render(); });
+  list.querySelector('[data-a="all"]').onclick = () => { S.repos = new Set(activeRepos); render(); };
+  list.querySelector('[data-a="none"]').onclick = () => { S.repos = new Set(); render(); };
+  const n = S.repos.size;
+  document.getElementById("repoSummary").textContent =
+    n === activeRepos.length ? "Todos los repos" : n === 1 ? D.repos[[...S.repos][0]] : `${n} repos`;
+  document.getElementById("reset").hidden = S.people.size === P.length && n === activeRepos.length;
+  document.getElementById("rangeLabel").textContent = `${fdate(start())} – ${fdate(END)}`;
+}
+document.getElementById("reset").onclick = () => { S.people = ALL_P(); S.repos = new Set(activeRepos); render(); };
+document.addEventListener("click", e => { const d = document.getElementById("repoPick"); if (!d.contains(e.target)) d.open = false; });
+
+/* Por persona: una fila por persona; cada número lleva una barra para comparar */
+const median = v => { if (!v.length) return 0; const a = [...v].sort((x, y) => x - y), h = a.length >> 1; return a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2; };
+function peopleTable(f) {
+  const ps = people();
+  const authors = {}; [...f.c, ...f.pr].forEach(x => (authors[x.r] ||= new Set()).add(x.p));
+  const st = Object.fromEntries(ps.map(p => {
+    const c = f.c.filter(x => x.p === p), pr = f.pr.filter(x => x.p === p);
+    const repos = new Set([...c, ...pr].map(x => x.r)), sizes = c.map(x => x.n + x.m);
+    return [p, { n: c.reduce((a, x) => a + x.n, 0), m: c.reduce((a, x) => a + x.m, 0), pr: pr.length, c: c.length,
+      tip: median(sizes), avg: sizes.length ? sizes.reduce((a, b) => a + b, 0) / sizes.length : 0,
+      repos: repos.size, solo: [...repos].filter(r => authors[r].size === 1).length,
+      vivo: [...S.repos].reduce((a, r) => a + (D.vivo[r]?.[p] || 0), 0) }];
+  }));
+  const cols = [["n", "Líneas nuevas"], ["m", "Líneas modificadas"], ["pr", "PRs"], ["c", "Commits"],
+    ["tip", "Commit típico", "Mediana de líneas tocadas (nuevas + modificadas) por commit. Un commit enorme no la mueve, a diferencia de la media."],
+    ["vivo", "Código vivo", "Líneas del código que existe hoy escritas por cada uno (git blame). No depende del periodo: es la foto de hoy."],
+    ["repos", "Repos"]];
+  const max = Object.fromEntries(cols.map(([k]) => [k, Math.max(1, ...ps.map(p => st[p][k]))]));
+  let html = `<div class="th">Persona</div>${cols.map(c => `<div class="th"${c[2] ? ` title="${c[2]}"` : ""}>${c[1]}${c[2] ? " ⓘ" : ""}</div>`).join("")}`;
+  ps.forEach((p, i) => {
+    const last = i === ps.length - 1 ? " last" : "", s = st[p];
+    html += `<div class="td${last}"><div class="who">${dot(p)}${P[p]}</div></div>`;
+    cols.forEach(([k]) => {
+      const extra = k === "repos" ? `<span class="sub"> · ${s.solo} solo</span>` : k === "tip" ? `<span class="sub"> líneas</span>` : "";
+      const t = k === "tip" && s.c ? ` data-tip="${attr(`Commit típico · <b>${fmt(s.tip)}</b> líneas<br><span class='t'>Media: ${fmt(s.avg)} líneas</span>`)}"` : "";
+      html += `<div class="td${last}"${t}><span class="num">${fmt(s[k])}</span>${extra}<div class="meter"><span style="width:${s[k] / max[k] * 100}%;background:${col(p)}"></span></div></div>`;
+    });
+  });
+  const el = document.getElementById("ppl"); el.innerHTML = html; bindTips(el);
+}
+
+/* Evolución */
+function niceStep(raw) { const e = 10 ** Math.floor(Math.log10(raw || 1)), f = raw / e; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e; }
+function fmtShort(v) { return v >= 1e6 ? (v / 1e6).toString().replace(".", ",") + " M" : v >= 1e4 ? fmt(v / 1e3) + " k" : fmt(v); }
+function line(f) {
+  const s = start(), weekly = END - s <= 120;
+  document.getElementById("lineTitle").textContent = `${mlabel()} por ${weekly ? "semana" : "mes"}`;
+  const key = d => { if (weekly) return d - (toDate(d).getUTCDay() + 6) % 7; const t = toDate(d); return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1) / 864e5; };
+  const buckets = []; for (let d = key(s); d <= END; d = weekly ? d + 7 : key(d + 32)) buckets.push(d);
+  const idx = new Map(buckets.map((b, i) => [b, i]));
+  const ps = people(), series = Object.fromEntries(ps.map(p => [p, buckets.map(() => 0)]));
+  rows(f).forEach(x => { const i = idx.get(key(x.d)); if (i !== undefined) series[x.p][i] += x.v; });
+  const el = document.getElementById("line");
+  const W = Math.max(el.clientWidth, 300), H = 280, m = { l: 48, r: 86, t: 10, b: 26 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const ymax = Math.max(1, ...ps.flatMap(p => series[p]));
+  const stepY = niceStep(ymax / 4), top = Math.ceil(ymax / stepY) * stepY;
+  const x = i => m.l + (buckets.length === 1 ? iw / 2 : i / (buckets.length - 1) * iw);
+  const y = v => m.t + ih - v / top * ih;
+  const blabel = b => { const d = toDate(b); return weekly ? `${d.getUTCDate()} ${MESES[d.getUTCMonth()]}` : `${MESES[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`; };
+  let g = "";
+  for (let v = 0; v <= top; v += stepY) g += `<line x1="${m.l}" x2="${m.l + iw}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "var(--grid)" : "var(--axis)"}"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${fmtShort(v)}</text>`;
+  const every = Math.ceil(buckets.length / Math.max(1, Math.floor(iw / 64)));
+  buckets.forEach((b, i) => { if (i % every === 0) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${blabel(b)}</text>`; });
+  const paths = ps.map(p => `<path d="${series[p].map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("")}" fill="none" stroke="${col(p)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join("");
+  const ends = ps.map(p => ({ p, y: y(series[p].at(-1)) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);
+  const over = ends.length ? ends.at(-1).y - (m.t + ih - 2) : 0;
+  if (over > 0) ends.forEach(e => e.y -= over);
+  const labels = ends.map(e => `<text class="lbl" x="${m.l + iw + 8}" y="${e.y + 4}">${P[e.p]}</text>`).join("");
+  el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="${mlabel()} por ${weekly ? "semana" : "mes"}">${g}${paths}${labels}
+    <line id="xh" y1="${m.t}" y2="${m.t + ih}" stroke="var(--axis)" opacity="0"/><g id="dots"></g>
+    <rect x="${m.l}" y="0" width="${iw}" height="${H}" fill="transparent" id="hit"/></svg>`;
+  const svg = el.querySelector("svg"), xh = svg.querySelector("#xh"), dots = svg.querySelector("#dots"), hit = svg.querySelector("#hit");
+  hit.addEventListener("pointermove", e => {
+    const r = svg.getBoundingClientRect();
+    const i = Math.max(0, Math.min(buckets.length - 1, Math.round((e.clientX - r.left - m.l) / iw * (buckets.length - 1))));
+    xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("opacity", 1);
+    dots.innerHTML = ps.map(p => `<circle cx="${x(i)}" cy="${y(series[p][i])}" r="4.5" fill="${col(p)}" stroke="var(--surface)" stroke-width="2"/>`).join("");
+    const d = toDate(buckets[i]);
+    const lab = weekly ? `Semana del ${fdate(buckets[i])}` : `${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+    showTip(e, `<span class="t">${lab}</span>${[...ps].sort((a, b) => series[b][i] - series[a][i]).map(p => tipRow(p, series[p][i])).join("")}`);
+  });
+  hit.addEventListener("pointerleave", () => { hideTip(); xh.setAttribute("opacity", 0); dots.innerHTML = ""; });
+}
+
+/* Commits por día */
+const level = n => n >= 7 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0;
+const cellColor = (p, l) => l === 0 ? "var(--empty)" : `color-mix(in oklab, ${col(p)} ${[0, 30, 55, 80, 100][l]}%, var(--surface))`;
+function heatmaps(f) {
+  const s = start(), top = 16, left = 22;
+  const first = s - (toDate(s).getUTCDay() + 6) % 7, weeks = Math.ceil((END - first + 1) / 7);   // semanas desde lunes
+  const avail = document.getElementById("heats").clientWidth - left;
+  const step = Math.max(12, Math.min(22, Math.floor(avail / weeks))), cell = step - 3;
+  const W = left + weeks * step, H = top + 7 * step;
+  let months = "", lastM = -1, lastW = -9;
+  for (let w = 0; w < weeks; w++) {
+    const mo = toDate(Math.max(first + w * 7, s)).getUTCMonth();
+    if (mo === lastM) continue;
+    lastM = mo;
+    if (w - lastW < 3 || w > weeks - 2) continue;             // sin etiquetas encimadas
+    months += `<text x="${left + w * step}" y="10">${MESES[mo]}</text>`; lastW = w;
+  }
+  const dlabels = [[0, "L"], [2, "X"], [4, "V"]].map(([r, l]) => `<text x="0" y="${top + r * step + 10}">${l}</text>`).join("");
+  const selDay = S.panel?.type === "day" ? S.panel.d : null;
+  const html = people().map(p => {
+    const mine = f.c.filter(x => x.p === p), by = {};
+    mine.forEach(x => { const o = by[x.d] ||= { c: 0, n: 0, m: 0, b: 0, r: new Set() }; o.c++; o.n += x.n; o.m += x.m; o.b += x.b; o.r.add(x.r); });
+    let cells = "", active = 0, streak = 0, best = 0;
+    for (let d = s; d <= END; d++) {
+      const o = by[d], n = o ? o.c : 0, i = d - first;
+      if (n) { active++; streak++; best = Math.max(best, streak); } else streak = 0;
+      const t = `<span class='t'>${fdate(d)}</span><br><b>${n}</b> commit${n === 1 ? "" : "s"}` + (o ?
+        `<br>${lines(o)}<br><span class='t'>${[...o.r].map(r => esc(D.repos[r])).join(", ")}</span>` : "");
+      cells += `<rect x="${left + Math.floor(i / 7) * step}" y="${top + i % 7 * step}" width="${cell}" height="${cell}" rx="2"
+        fill="${cellColor(p, level(n))}" data-tip="${attr(t)}"${o ? ` class="on${d === selDay ? " sel" : ""}" data-d="${d}"` : ""}></rect>`;
+    }
+    const stats = [`${fmt(mine.length)} commit${mine.length === 1 ? "" : "s"}`,
+      `${fmt(active)} ${active === 1 ? "día activo" : "días activos"}`, `racha de ${best} día${best === 1 ? "" : "s"}`].join(" · ");
+    return `<div class="heat"><div class="heat-head"><b>${dot(p)}${P[p]}</b><span class="muted">${stats}</span></div>
+      <div class="heat-scroll"><svg width="${W}" height="${H}" role="img" aria-label="Commits por día de ${P[p]}">${months}${dlabels}${cells}</svg></div></div>`;
+  }).join("");
+  const el = document.getElementById("heats"); el.innerHTML = html; bindTips(el);
+  el.querySelectorAll("rect.on").forEach(r => r.addEventListener("click", () => openPanel({ type: "day", d: +r.dataset.d }, r)));
+  el.querySelectorAll(".heat-scroll").forEach(x => x.scrollLeft = x.scrollWidth);   // lo más reciente a la vista
+  const ps = people();
+  [1, 2, 3, 4].forEach(l => document.getElementById("s" + l).style.background = cellColor(ps.length === 1 ? ps[0] : 0, l));
+}
+
+/* Repositorios: compartidos y de una sola persona */
+function bars(f) {
+  const ps = people();
+  document.getElementById("barsTitle").textContent = `Repositorios · ${mlabel().toLowerCase()}`;
+  const by = {}; rows(f).forEach(x => { (by[x.r] ||= {})[x.p] = (by[x.r][x.p] || 0) + x.v; });
+  const authors = {}; [...f.c, ...f.pr].forEach(x => (authors[x.r] ||= new Set()).add(x.p));
+  const list = Object.entries(by).map(([r, v]) => ({ r: +r, v, t: Object.values(v).reduce((a, b) => a + b, 0) })).sort((a, b) => b.t - a.t);
+  const el = document.getElementById("bars");
+  if (!list.length) { el.innerHTML = `<div class="empty">Sin datos para estos filtros</div>`; document.getElementById("table").innerHTML = ""; return; }
+  const max = list[0].t;
+  const block = items => `<div class="bars">${items.map(({ r, v, t }) => {
+    const tt = `<b>${esc(D.repos[r])}</b>${ps.filter(p => v[p]).map(p => tipRow(p, v[p])).join("")}`;
+    return `<button class="name" data-r="${r}">${esc(D.repos[r])}</button>
+      <div class="bar" data-r="${r}" data-tip="${attr(tt)}" style="width:${Math.max(t / max * 100, 0.5)}%">${ps.filter(p => v[p]).map(p => `<span style="flex:${v[p]};background:${col(p)}"></span>`).join("")}</div>
+      <div class="val">${fmt(t)}</div>`;
+  }).join("")}</div>`;
+  if (ps.length > 1) {
+    const shared = list.filter(x => authors[x.r].size > 1), solo = list.filter(x => authors[x.r].size === 1);
+    el.innerHTML = `<div class="repo-groups ${shared.length && solo.length ? "two" : ""}">
+      ${shared.length ? `<div><div class="group-title">Compartidos · ${shared.length}</div>${block(shared)}</div>` : ""}
+      ${solo.length ? `<div><div class="group-title">De una sola persona · ${solo.length}</div>${block(solo)}</div>` : ""}</div>`;
+  } else el.innerHTML = block(list);
+  el.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => openPanel({ type: "repo", r: +b.dataset.r }, b)));
+  bindTips(el);
+  document.getElementById("table").innerHTML = `<table><thead><tr><th>Repositorio</th>${ps.map(p => `<th>${P[p]}</th>`).join("")}<th>${mlabel()}</th></tr></thead><tbody>
+    ${list.map(({ r, v, t }) => `<tr><td>${esc(D.repos[r])}</td>${ps.map(p => `<td>${v[p] ? fmt(v[p]) : ""}</td>`).join("")}<td><b>${fmt(t)}</b></td></tr>`).join("")}</tbody></table>`;
+}
+
+/* Documentación: qué se cuenta y qué es cada cosa */
+const DOCS = () => `<div class="doc">
+  <div class="p-sec"><h3>De dónde salen los datos</h3>
+    <ul>
+      <li>Repos de la organización <b>eljuri</b> en GitHub, solo la <b>rama principal</b> y sin commits de fusión.</li>
+      <li>Se miden 3 personas: ${P.join(", ")}. Cada una suma todos sus correos de git (personal, de la empresa y el de GitHub).</li>
+      <li>No se miden otras personas que aparecen en algunos repos (por ejemplo jintriago o Roberto Doumet); su código sale como <i>otros</i>.</li>
+      <li>Repos que no se tienen en cuenta: ${D.excluidos.map(r => `<code>${esc(r)}</code>`).join(", ")}.</li>
+      <li>Para actualizar: ejecutar <code>actualizar.sh</code> y recargar la página.</li>
+    </ul></div>
+
+  <div class="p-sec"><h3>Qué cuenta como código</h3>
+    <p>Solo el código escrito a mano. La misma regla para todos. No cuentan:</p>
+    <ul>
+      <li>Lockfiles (<code>package-lock.json</code>, <code>yarn.lock</code>…), imágenes, SVG, PDF, fuentes y binarios.</li>
+      <li>Librerías y SDKs copiados (<code>node_modules</code>, <code>vendor</code>, SDK de SAP) y modelos de datos.</li>
+      <li>Código generado (OpenAPI y sus tipos), carpetas de build, migraciones automáticas, copias de respaldo, colecciones de Postman y <code>CHANGELOG</code>.</li>
+      <li>Carpetas de skills de IA (<code>.agents</code>, <code>.cursor</code>, <code>.claude</code>).</li>
+    </ul></div>
+
+  <div class="p-sec"><h3>Código copiado</h3>
+    <ul>
+      <li><b>Historial copiado entre repos</b> (un starter): cada commit cuenta una sola vez, en el repo de origen.</li>
+      <li><b>Proyecto copiado a otro repo</b> (mismos archivos exactos): solo cuenta el primero. Ej.: <code>directa-negocios</code> es copia de <code>solicitud-credito-negocios</code>.</li>
+      <li><b>Apps de VTEX</b>: se comparan con su versión original publicada en <code>github.com/vtex-apps</code> (la del <code>manifest.json</code>) y solo cuenta lo que cambia.</li>
+      <li><b>Código reutilizado de otro repo propio</b>: <code>unitystores-store-components</code> de Cole Haan se compara con el de Unity Stores.</li>
+    </ul></div>
+
+  <div class="p-sec"><h3>Líneas: nuevas, modificadas y borradas</h3>
+    <p>En cada commit git cuenta líneas añadidas y quitadas. Las que salen en las dos cuentas a la vez son <b>modificadas</b> (cambiadas o reescritas); el resto de añadidas son <b>nuevas</b> y el resto de quitadas, <b>borradas</b>.</p>
+    <p>Ej.: un commit que añade 100 y quita 30 → 70 nuevas, 30 modificadas, 0 borradas. En los tooltips: <span class="add">+nuevas</span> ~modificadas <span class="del">−borradas</span>.</p></div>
+
+  <div class="p-sec"><h3>Qué es cada cosa</h3><dl>
+    <dt>Filtros</dt><dd>Personas, periodo y repos. Afectan a toda la página, menos a <i>Código vivo</i>. ⌥ clic en una persona la deja sola.</dd>
+    <dt>Por persona</dt><dd>Totales de cada uno en el periodo; la barra compara con el mayor de la columna.</dd>
+    <dt>Líneas nuevas · modificadas</dt><dd>Suma de sus commits, con las reglas de arriba.</dd>
+    <dt>PRs</dt><dd>Pull requests que abrió en GitHub, en cualquier estado (fusionados, abiertos o cerrados).</dd>
+    <dt>Commits</dt><dd>Commits en la rama principal.</dd>
+    <dt>Commit típico</dt><dd>Mediana de líneas tocadas (nuevas + modificadas) por commit. A diferencia de la media, un commit enorme no la mueve. Al pasar el ratón se ve la media.</dd>
+    <dt>Código vivo</dt><dd>Líneas del código que existe <b>hoy</b> escritas por cada uno (<code>git blame</code>). No depende del periodo. Lo igual al original de VTEX cuenta como <i>otros</i>.</dd>
+    <dt>Repos · solo</dt><dd>En cuántos repos trabajó y en cuántos fue la única persona de las tres con actividad en el periodo.</dd>
+    <dt>Commits por día</dt><dd>Un cuadro por día; el color indica cuántos commits: 1, 2–3, 4–6, 7 o más. Pulsa un día con actividad para ver sus commits.</dd>
+    <dt>Evolución</dt><dd>La medida elegida (líneas nuevas, PRs o commits) por mes, o por semana si el periodo es de 90 días o menos.</dd>
+    <dt>Repositorios</dt><dd>La misma medida por repo, separando los compartidos de los de una sola persona. Pulsa uno para ver el detalle.</dd>
+    <dt>Panel de un repo</dt><dd>Totales, reparto del código vivo, quién trabajó ahí y sus últimos PRs y commits.</dd>
+  </dl></div>
+
+  <div class="p-sec"><h3>Lo que no está</h3>
+    <ul>
+      <li>Los PRs hechos en Azure DevOps antes de migrar a GitHub (el historial de commits sí se migró).</li>
+      <li>Repos que nunca se migraron a GitHub.</li>
+      <li>Trabajo que no deja rastro en git: reuniones, soporte, revisiones, diseño.</li>
+    </ul></div>
+</div>`;
+
+/* Panel lateral: detalle de un día o de un repo */
+const panel = document.getElementById("panel");
+let opener = null;
+function openPanel(state, from) {
+  S.panel = state; opener = from; hideTip();
+  render();
+  panel.classList.add("open"); panel.setAttribute("aria-hidden", "false");
+  document.getElementById("pTitle").focus();
+}
+function closePanel() {
+  if (!S.panel) return;
+  S.panel = null; panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true");
+  render();
+  if (opener && opener.isConnected) opener.focus();
+}
+document.getElementById("pClose").onclick = closePanel;
+document.getElementById("infoBtn").onclick = e => openPanel({ type: "info" }, e.currentTarget);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePanel(); });
+
+const commitItem = (x, showRepo, showWho) => `<div class="item">${esc(x.s)}
+  <div class="meta">${showWho ? `<span>${dot(x.p)} ${P[x.p]}</span>` : ""}<span>${showRepo ? esc(D.repos[x.r]) : fdate(x.d)}</span><span>${lines(x)}</span><span>${x.h}</span></div></div>`;
+const prItem = (x, showRepo) => `<div class="item">#${x.num} ${esc(x.t)}
+  <div class="meta"><span>${dot(x.p)} ${P[x.p]}</span>${showRepo ? `<span>${esc(D.repos[x.r])}</span>` : ""}<span>${fdate(x.d)}</span><span class="state">${STATES[x.st] || esc(x.st)}</span></div></div>`;
+const capped = (arr, n, fn) => arr.slice(0, n).map(fn).join("") + (arr.length > n ? `<div class="more">y ${arr.length - n} más</div>` : "");
+const sum = (arr, k) => arr.reduce((a, x) => a + x[k], 0);
+
+function vivoHtml(r) {
+  const v = D.vivo[r]; if (!v) return "";
+  const total = v.reduce((a, b) => a + b, 0), ps = P.map((_, i) => i).filter(p => v[p]);
+  const seg = ps.map(p => `<span style="flex:${v[p]};background:${col(p)}"></span>`).join("") + (v[P.length] ? `<span style="flex:${v[P.length]};background:var(--axis)"></span>` : "");
+  const leg = ps.map(p => `<span>${dot(p)} ${P[p]} ${Math.round(v[p] / total * 100)}%</span>`).join("") + (v[P.length] ? `<span>otros ${Math.round(v[P.length] / total * 100)}%</span>` : "");
+  return `<div class="p-sec"><h3>Código vivo hoy · ${fmt(total)} líneas</h3><div class="bars" style="display:block"><div class="bar" style="cursor:default">${seg}</div></div><div class="item" style="border:0"><div class="meta">${leg}</div></div></div>`;
+}
+function renderPanel(f) {
+  if (!S.panel) return;
+  const title = document.getElementById("pTitle"), sub = document.getElementById("pSub"), body = document.getElementById("pBody");
+  const ps = people();
+  if (S.panel.type === "info") {
+    title.textContent = "Cómo se cuenta";
+    sub.textContent = `Datos al ${fdate(END)}`;
+    body.innerHTML = DOCS();
+  } else if (S.panel.type === "day") {
+    const d = S.panel.d, cs = f.c.filter(x => x.d === d), pr = f.pr.filter(x => x.d === d);
+    title.textContent = fdate(d);
+    sub.innerHTML = `${cs.length} commit${cs.length === 1 ? "" : "s"} · ${lines({ n: sum(cs, "n"), m: sum(cs, "m"), b: sum(cs, "b") })}`;
+    body.innerHTML = ps.filter(p => cs.some(x => x.p === p) || pr.some(x => x.p === p)).map(p => {
+      const mc = cs.filter(x => x.p === p), mp = pr.filter(x => x.p === p);
+      return `<div class="p-sec"><h3>${dot(p)}${P[p]} · ${mc.length} commit${mc.length === 1 ? "" : "s"}</h3>
+        ${mc.map(x => commitItem(x, true, false)).join("")}
+        ${mp.length ? `<h3 style="margin-top:10px">PRs creados ese día</h3>${mp.map(x => prItem(x, true)).join("")}` : ""}</div>`;
+    }).join("") || `<div class="empty">Sin actividad con estos filtros</div>`;
+  } else {
+    const r = S.panel.r, cs = f.c.filter(x => x.r === r).reverse(), pr = f.pr.filter(x => x.r === r).reverse();
+    const only = S.repos.size === 1 && S.repos.has(r);
+    title.textContent = D.repos[r];
+    sub.innerHTML = `${fdate(start())} – ${fdate(END)} · <button class="link" id="pFilter">${only ? "Ver todos los repos" : "Filtrar la página por este repo"}</button>`;
+    const per = ps.map(p => {
+      const c = cs.filter(x => x.p === p);
+      return { p, c: c.length, pr: pr.filter(x => x.p === p).length, n: sum(c, "n") };
+    }).filter(x => x.c || x.pr).sort((a, b) => b.n - a.n);
+    body.innerHTML = `<div class="p-sec"><div class="p-stats">
+        <div class="p-stat"><b>${fmt(sum(cs, "n"))}</b><span>líneas nuevas</span></div>
+        <div class="p-stat"><b>${pr.length}</b><span>PRs</span></div>
+        <div class="p-stat"><b>${cs.length}</b><span>commits</span></div></div></div>
+      ${vivoHtml(r)}
+      <div class="p-sec"><h3>Quién trabajó aquí</h3>${per.map(x => `<div class="item"><b>${dot(x.p)} ${P[x.p]}</b>
+        <div class="meta"><span>${fmt(x.n)} líneas nuevas</span><span>${x.pr} PRs</span><span>${x.c} commits</span></div></div>`).join("") || `<div class="muted">Nadie en este periodo</div>`}</div>
+      ${pr.length ? `<div class="p-sec"><h3>Pull requests</h3>${capped(pr, 25, x => prItem(x, false))}</div>` : ""}
+      ${cs.length ? `<div class="p-sec"><h3>Commits</h3>${capped(cs, 25, x => commitItem(x, false, true))}</div>` : ""}`;
+    document.getElementById("pFilter").onclick = () => {
+      S.repos = only ? new Set(activeRepos) : new Set([r]);
+      render();
+    };
+  }
+}
+
+function render() {
+  const f = filtered();
+  controls(); peopleTable(f); line(f); heatmaps(f); bars(f); renderPanel(f);
+}
+document.getElementById("updated").textContent = `Actualizado el ${fdate(END)}`;
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { const f = filtered(); line(f); heatmaps(f); }, 120); });
+render();
+})();
+</script>
+</body>
+</html>

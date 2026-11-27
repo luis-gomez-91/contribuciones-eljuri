@@ -1,0 +1,17 @@
+[
+  {
+    "nombre": "Ana",
+    "login": "ana-github",
+    "correos": [
+      "ana@empresa.com",
+      "ana.personal@example.com"
+    ]
+  },
+  {
+    "nombre": "Beto",
+    "login": "beto-github",
+    "correos": [
+      "beto@empresa.com"
+    ]
+  }
+]
