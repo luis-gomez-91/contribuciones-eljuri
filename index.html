@@ -217,7 +217,7 @@ const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const attr = s => s.replace(/"/g, "&quot;");
 const dot = p => `<i style="background:${col(p)}"></i>`;
-const lines = x => `<span class="add">+${fmt(x.n)}</span> <span>~${fmt(x.m)}</span> <span class="del">−${fmt(x.b)}</span>`;
+const lines = x => `<span class="add">${fmt(x.n)} nuevas</span> · ${fmt(x.m)} modificadas · <span class="del">${fmt(x.b)} ${x.b === 1 ? "borrada" : "borradas"}</span>`;
 
 const commits = D.commits.map(([d, r, p, n, m, b, h, s]) => ({ d: day(d), r, p, n, m, b, h, s }));
 const prs = D.prs.map(([d, r, p, st, num, t]) => ({ d: day(d), r, p, st, num, t }));
@@ -477,7 +477,7 @@ const DOCS = () => `<div class="doc">
 
   <div class="p-sec"><h3>Líneas: nuevas, modificadas y borradas</h3>
     <p>En cada commit git cuenta líneas añadidas y quitadas. Las que salen en las dos cuentas a la vez son <b>modificadas</b> (cambiadas o reescritas); el resto de añadidas son <b>nuevas</b> y el resto de quitadas, <b>borradas</b>.</p>
-    <p>Ej.: un commit que añade 100 y quita 30 → 70 nuevas, 30 modificadas, 0 borradas. En los tooltips: <span class="add">+nuevas</span> ~modificadas <span class="del">−borradas</span>.</p></div>
+    <p>Ej.: un commit que añade 100 y quita 30 → 70 nuevas, 30 modificadas, 0 borradas. </p></div>
 
   <div class="p-sec"><h3>Qué es cada cosa</h3><dl>
     <dt>Filtros</dt><dd>Personas, periodo y repos. Afectan a toda la página, menos a <i>Código vivo</i>. ⌥ clic en una persona la deja sola.</dd>
